@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Self-check, run `python3 test.py`: transcript parsing, prices, ingest auth, upsert and the summary API."""
-import json, os, socket, subprocess, sys, tempfile, time, urllib.error, urllib.request
+import hashlib, json, os, socket, subprocess, sys, tempfile, time, urllib.error, urllib.request
 
-os.environ['INGEST_KEY'] = 'k'
+os.environ['INGEST_KEY_SHA256'] = hashlib.sha256(b'k').hexdigest()
 tmp = tempfile.mkdtemp()
 os.environ['DB'] = tmp + '/t.db'
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

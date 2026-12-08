@@ -3,9 +3,10 @@
 A live counter of every Claude Code token I have used, with what it would have cost at API prices.
 Filter by period, model and token type, and compare against the subscription price for the same period.
 
-- `server.py`: stores usage in SQLite (`/data/tokens.db`) and serves the page. Needs `INGEST_KEY`.
+- `server.py`: stores usage in SQLite (`/data/tokens.db`) and serves the page. Needs `INGEST_KEY_SHA256`,
+  the SHA-256 hex of the ingest key (`printf %s "$KEY" | sha256sum`), so the server never holds the key itself.
 - `push.py`: reads new lines from `~/.claude/projects/**/*.jsonl` and sends them to `/api/ingest`.
-  Needs `TOKENS_URL` (the site) and `TOKENS_KEY` (same value as `INGEST_KEY`).
+  Needs `TOKENS_URL` (the site) and `TOKENS_KEY` (the ingest key).
 - `test.py`: self-check, `python3 test.py`.
 
 Prices live in `PRICES` in `server.py`. Rows are never deleted, so the total keeps counting

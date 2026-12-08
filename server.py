@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Token counter: stores Claude Code usage rows sent by push.py and serves the page."""
+import hashlib
 import hmac
 import json
 import os
@@ -7,7 +8,7 @@ import sqlite3
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 DB = os.environ.get('DB', '/data/tokens.db')
-KEY = os.environ['INGEST_KEY'].encode()
+KEY_SHA256 = os.environ['INGEST_KEY_SHA256'].strip().lower()  # sha256 hex of the key push.py sends
 PORT = int(os.environ.get('PORT', 8000))
 PAGE = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'index.html'), 'rb').read()
 NUMS = ('input', 'output', 'cache_write_5m', 'cache_write_1h', 'cache_read')
@@ -88,7 +89,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path != '/api/ingest':
             return self.reply(404, b'{}')
-        if not hmac.compare_digest(self.headers.get('Authorization', '').encode(), b'Bearer ' + KEY):
+        token = self.headers.get('Authorization', '').removeprefix('Bearer ').encode()
+        if not hmac.compare_digest(hashlib.sha256(token).hexdigest(), KEY_SHA256):
             return self.reply(401, b'{}')
         size = int(self.headers.get('Content-Length') or 0)
         if size > 50_000_000:
