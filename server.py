@@ -123,7 +123,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, LANG_NAMES)
         if path.startswith('/lang/') and path[6:].removesuffix('.json') in LANGS:
             return self.reply(200, LANGS[path[6:].removesuffix('.json')])
-        if path == '/badge.svg':
+        if path == '/badge':  # no .svg extension: Cloudflare would cache that and send max-age=14400
             return self.reply(200, badge(), 'image/svg+xml')
         if path == '/api/usage':
             return self.reply(200, json.dumps(summary()).encode())

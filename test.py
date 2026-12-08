@@ -59,7 +59,7 @@ try:
     for code in names:  # every language file must map the same text keys as English
         assert set(json.load(urllib.request.urlopen(f'{url}/lang/{code}.json'))) == keys, code
     assert 'no' in names
-    svg = urllib.request.urlopen(url + '/badge.svg').read().decode()
+    svg = urllib.request.urlopen(url + '/badge').read().decode()
     assert svg.startswith('<svg') and '1,315<tspan' in svg and 'cache read 1K' in svg, svg
     print('ok')
 finally:
