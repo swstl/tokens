@@ -12,7 +12,8 @@ Filter by period, model and token type, and compare against the subscription pri
 - `test.py`: self-check, `python3 test.py`.
 
 `/badge` is an SVG card with the running total for a GitHub README:
-`![Claude Code usage](https://<your-site>/badge)`
+`![Claude Code usage](https://<your-site>/badge)`. `/badge.png` is the same card as PNG for Discord,
+and the page has OpenGraph tags, so a pasted link to the site shows the card.
 
 Counting starts at `START` in `server.py` (2026-12-01); older usage is dropped. From there rows are
 never deleted, so the total keeps counting after Claude Code cleans up old transcripts.

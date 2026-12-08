@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Self-check, run `python3 test.py`: transcript parsing, prices, ingest auth, upsert and the summary API."""
-import hashlib, json, os, socket, subprocess, sys, tempfile, time, urllib.error, urllib.request
+import hashlib, json, os, shutil, socket, subprocess, sys, tempfile, time, urllib.error, urllib.request
 
 os.environ['INGEST_KEY_SHA256'] = hashlib.sha256(b'k').hexdigest()
 tmp = tempfile.mkdtemp()
@@ -60,7 +60,11 @@ try:
         assert set(json.load(urllib.request.urlopen(f'{url}/lang/{code}.json'))) == keys, code
     assert 'no' in names
     svg = urllib.request.urlopen(url + '/badge').read().decode()
-    assert svg.startswith('<svg') and '1,315<tspan' in svg and 'cache read 1K' in svg, svg
+    assert svg.startswith('<svg') and '1,315<tspan' in svg and 'since 1 Dec 2026' in svg and 'cache' not in svg, svg
+    page = urllib.request.urlopen(url + '/').read().decode()
+    assert 'og:image" content="https://127.0.0.1' in page and '1,315 tokens' in page, page[:800]
+    if shutil.which('rsvg-convert'):
+        assert urllib.request.urlopen(url + '/badge.png').read().startswith(b'\x89PNG')
     print('ok')
 finally:
     proc.terminate()
