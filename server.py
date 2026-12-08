@@ -11,6 +11,7 @@ DB = os.environ.get('DB', '/data/tokens.db')
 KEY_SHA256 = os.environ['INGEST_KEY_SHA256'].strip().lower()  # sha256 hex of the key push.py sends
 PORT = int(os.environ.get('PORT', 8000))
 PAGE = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'index.html'), 'rb').read()
+START = '2026-12-01'  # first day counted; older usage is dropped and never stored
 NUMS = ('input', 'output', 'cache_write_5m', 'cache_write_1h', 'cache_read')
 
 # API list prices, $ per million tokens: input, output, cache-read multiplier.
@@ -53,6 +54,7 @@ def query(sql, rows=None):
 query('PRAGMA journal_mode=WAL')
 query(f'CREATE TABLE IF NOT EXISTS usage (id TEXT PRIMARY KEY, ts TEXT, day TEXT, model TEXT, speed TEXT, '
       f'{", ".join(n + " INTEGER" for n in NUMS)})')
+query(f"DELETE FROM usage WHERE day < '{START}'")
 
 # One API call shows up in several transcript lines; keep the largest count seen for each field.
 UPSERT = (f'INSERT INTO usage VALUES ({",".join("?" * 10)}) ON CONFLICT(id) DO UPDATE SET '
@@ -66,7 +68,7 @@ def summary():
     for day, model, speed, long, inp, o, w5, w1, r, n in query(SUMMARY):
         out.append({'day': day, 'model': model, 'speed': speed, 'requests': n,
                     'tokens': [inp, o, w5 + w1, r], 'cost': cost(model, speed, long, inp, o, w5, w1, r)})
-    return {'rows': out, 'last': query('SELECT max(ts) FROM usage')[0][0]}
+    return {'rows': out, 'start': START, 'last': query('SELECT max(ts) FROM usage')[0][0]}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -101,7 +103,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError
         except (ValueError, TypeError):
             return self.reply(400, b'{}')
-        query(UPSERT, rows)
+        query(UPSERT, [r for r in rows if r[2] >= START])
         self.reply(200, json.dumps({'ok': len(rows)}).encode())
 
     def log_message(self, *args):

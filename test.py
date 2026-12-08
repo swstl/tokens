@@ -52,8 +52,8 @@ try:
     assert post([['x']]) == 400
     partial = row[:6] + [1] + row[7:]  # same call, earlier line with a lower output count
     assert post([partial]) == 200 and post([row]) == 200 and post([partial]) == 200
-    rows = json.load(urllib.request.urlopen(url + '/api/usage'))['rows']
-    assert len(rows) == 1 and rows[0]['tokens'] == [10, 5, 300, 1000] and rows[0]['requests'] == 1, rows
+    assert post([['old:1', row[1], '2026-11-30'] + row[3:]]) == 200  # before START: ignored
+    assert len(rows := json.load(urllib.request.urlopen(url + '/api/usage'))['rows']) == 1 and rows[0]['tokens'] == [10, 5, 300, 1000] and rows[0]['requests'] == 1, rows
     print('ok')
 finally:
     proc.terminate()

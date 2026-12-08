@@ -9,8 +9,9 @@ Filter by period, model and token type, and compare against the subscription pri
   Needs `TOKENS_URL` (the site) and `TOKENS_KEY` (the ingest key).
 - `test.py`: self-check, `python3 test.py`.
 
-Prices live in `PRICES` in `server.py`. Rows are never deleted, so the total keeps counting
-after Claude Code cleans up old transcripts.
+Counting starts at `START` in `server.py` (2026-12-01); older usage is dropped. From there rows are
+never deleted, so the total keeps counting after Claude Code cleans up old transcripts.
+Prices live in `PRICES` in `server.py`.
 
 ## Run the pusher every 30 seconds (systemd user timer)
 

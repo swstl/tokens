@@ -81,7 +81,7 @@ const TYPES = ['Input', 'Output', 'Cache skriv', 'Cache les'];
 const PERIODS = [['I dag', 1], ['7 dager', 7], ['30 dager', 30], ['90 dager', 90], ['1 år', 365], ['Alt', 0]];
 const PLANS = [['Pro', 20], ['Max 5x', 100], ['Max 20x', 200]];
 const state = { days: 0, types: [true, true, true, true], off: new Set(), plan: +(localStorage.plan ?? 20) };
-let data = [], last = null;
+let data = [], last = null, start = null;
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
@@ -147,8 +147,9 @@ function render() {
   $('#types').innerHTML = TYPES.map((t, i) =>
     `<button class="${state.types[i] ? 'on' : ''}" data-v="${i}"><small>${t}</small><strong>${full(s.t[i])}</strong><em>${usd(s.c[i])}</em></button>`).join('');
 
-  const first = data.length ? data[0].day : iso(new Date());
-  const days = state.days || Math.round((new Date(iso(new Date())) - new Date(first)) / 864e5) + 1;
+  const first = start || iso(new Date());
+  const sinceStart = Math.max(1, Math.round((new Date(iso(new Date())) - new Date(first)) / 864e5) + 1);
+  const days = state.days ? Math.min(state.days, sinceStart) : sinceStart;
   tween($('#total'), pick(s.t), full);
   tween($('#money'), pick(s.c), usd);
   $('#totalsub').textContent = 'tokens ' + (state.days === 1 ? 'i dag' : state.days ? `siste ${state.days} dager` : 'siden ' + new Date(first).toLocaleDateString('nb-NO'));
@@ -175,7 +176,7 @@ function showLast() {
 async function load() {
   try {
     const j = await (await fetch('/api/usage')).json();
-    data = j.rows; last = j.last;
+    data = j.rows; last = j.last; start = j.start;
     render(); showLast();
   } catch (e) { $('#last').textContent = 'får ikke kontakt med serveren'; }
 }
