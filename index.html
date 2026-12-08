@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="no">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -55,40 +55,40 @@
     <div class="big" id="total">0</div>
     <div class="sub" id="totalsub">tokens</div>
     <div class="money" id="money">$0,00</div>
-    <div class="sub">hva det ville kostet med API-priser</div>
+    <div class="sub">what it would cost at API prices</div>
   </section>
 
-  <div class="row"><span class="lbl">Periode</span><span id="periods" class="row"></span><input id="ndays" type="number" min="1" placeholder="x dager"></div>
-  <div class="row"><span class="lbl">Modeller</span><span id="models" class="row"></span></div>
-  <div class="row"><span class="lbl">Abonnement</span><span id="plans" class="row"></span><input id="price" type="number" min="0" step="1"> $/mnd</div>
+  <div class="row"><span class="lbl">Period</span><span id="periods" class="row"></span><input id="ndays" type="number" min="1" placeholder="x days"></div>
+  <div class="row"><span class="lbl">Models</span><span id="models" class="row"></span></div>
+  <div class="row"><span class="lbl">Subscription</span><span id="plans" class="row"></span><input id="price" type="number" min="0" step="1"> $/month</div>
 
   <div class="cards" id="types"></div>
 
   <div class="compare">
-    <div><small id="subLabel">Abonnement</small><strong id="subCost">$0</strong></div>
-    <div><small>API-verdi</small><strong id="apiCost">$0</strong></div>
-    <div><small>Forhold</small><strong id="ratio">–</strong></div>
+    <div><small id="subLabel">Subscription</small><strong id="subCost">$0</strong></div>
+    <div><small>API value</small><strong id="apiCost">$0</strong></div>
+    <div><small>Ratio</small><strong id="ratio">–</strong></div>
     <div id="verdict"></div>
   </div>
 
-  <h2>Per modell</h2>
+  <h2>By model</h2>
   <div class="scroll"><table id="byModel"></table></div>
-  <h2>Per dag</h2>
+  <h2>By day</h2>
   <div class="scroll"><table id="byDay"></table></div>
 </main>
 <script>
-const TYPES = ['Input', 'Output', 'Cache skriv', 'Cache les'];
-const PERIODS = [['I dag', 1], ['7 dager', 7], ['30 dager', 30], ['90 dager', 90], ['1 år', 365], ['Alt', 0]];
+const TYPES = ['Input', 'Output', 'Cache write', 'Cache read'];
+const PERIODS = [['Today', 1], ['7 days', 7], ['30 days', 30], ['90 days', 90], ['1 year', 365], ['All', 0]];
 const PLANS = [['Pro', 20], ['Max 5x', 100], ['Max 20x', 200]];
 const state = { days: 0, types: [true, true, true, true], off: new Set(), plan: +(localStorage.plan ?? 20) };
 let data = [], last = null, start = null;
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-const nf = new Intl.NumberFormat('nb-NO');
-const cf = new Intl.NumberFormat('nb-NO', { notation: 'compact', maximumFractionDigits: 1 });
+const nf = new Intl.NumberFormat('en-US');
+const cf = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 const full = v => nf.format(Math.round(v));
-const usd = v => '$' + v.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const usd = v => '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const iso = d => d.toLocaleDateString('sv-SE');
 const nice = m => m.replace(/^claude-/, '').replace(/-\d{8}$/, '').replace(/-(\d+)-(\d+)$/, ' $1.$2').replace(/-(\d+)$/, ' $1').replace(/^./, c => c.toUpperCase());
 const pick = a => a.reduce((x, v, i) => x + (state.types[i] ? v : 0), 0);
@@ -127,9 +127,9 @@ function buttons(el, items) {
 
 function table(el, head, groups) {
   const cls = i => state.types[i] ? '' : ' class="off"';
-  el.innerHTML = `<tr><th>${head}</th>${TYPES.map((t, i) => `<th${cls(i)}>${t}</th>`).join('')}<th>Valgt</th><th>Kostnad</th></tr>` +
+  el.innerHTML = `<tr><th>${head}</th>${TYPES.map((t, i) => `<th${cls(i)}>${t}</th>`).join('')}<th>Selected</th><th>Cost</th></tr>` +
     groups.map(([k, s]) => `<tr><td>${esc(k)}</td>${s.t.map((v, i) => `<td${cls(i)}>${cf.format(v)}</td>`).join('')}` +
-      `<td>${cf.format(pick(s.t))}</td><td>${s.unknown ? 'ukjent pris' : usd(pick(s.c))}</td></tr>`).join('');
+      `<td>${cf.format(pick(s.t))}</td><td>${s.unknown ? 'unknown price' : usd(pick(s.c))}</td></tr>`).join('');
 }
 
 function render() {
@@ -152,25 +152,25 @@ function render() {
   const days = state.days ? Math.min(state.days, sinceStart) : sinceStart;
   tween($('#total'), pick(s.t), full);
   tween($('#money'), pick(s.c), usd);
-  $('#totalsub').textContent = 'tokens ' + (state.days === 1 ? 'i dag' : state.days ? `siste ${state.days} dager` : 'siden ' + new Date(first).toLocaleDateString('nb-NO'));
+  $('#totalsub').textContent = 'tokens ' + (state.days === 1 ? 'today' : state.days ? `in the last ${state.days} days` : 'since ' + new Date(first).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }));
 
   const sub = state.plan * 12 / 365 * days, api = pick(s.c);
-  $('#subLabel').textContent = `Abonnement, ${days} ${days === 1 ? 'dag' : 'dager'} à $${state.plan}/mnd`;
+  $('#subLabel').textContent = `Subscription, ${days} ${days === 1 ? 'day' : 'days'} at $${state.plan}/month`;
   $('#subCost').textContent = usd(sub);
   $('#apiCost').textContent = usd(api);
-  $('#ratio').textContent = sub ? (api / sub).toLocaleString('nb-NO', { maximumFractionDigits: 1 }) + '×' : '–';
+  $('#ratio').textContent = sub ? (api / sub).toLocaleString('en-US', { maximumFractionDigits: 1 }) + '×' : '–';
   $('#verdict').innerHTML = !sub ? '' : api >= sub
-    ? `Du har brukt <b>${usd(api - sub)}</b> mer enn du har betalt.`
-    : `Du har betalt <b>${usd(sub - api)}</b> mer enn du har brukt.`;
+    ? `You have used <b>${usd(api - sub)}</b> more than you paid.`
+    : `You have paid <b>${usd(sub - api)}</b> more than you used.`;
 
-  table($('#byModel'), 'Modell', group(rows, label).sort((a, b) => pick(b[1].c) - pick(a[1].c)));
-  table($('#byDay'), 'Dato', group(rows, r => r.day).sort((a, b) => a[0] < b[0] ? 1 : -1));
+  table($('#byModel'), 'Model', group(rows, label).sort((a, b) => pick(b[1].c) - pick(a[1].c)));
+  table($('#byDay'), 'Date', group(rows, r => r.day).sort((a, b) => a[0] < b[0] ? 1 : -1));
 }
 
 function showLast() {
   if (!last) return;
   const min = Math.round((Date.now() - new Date(last)) / 6e4);
-  $('#last').textContent = 'sist brukt ' + (min < 1 ? 'nå' : min < 60 ? `for ${min} min siden` : new Date(last).toLocaleString('nb-NO'));
+  $('#last').textContent = 'last used ' + (min < 1 ? 'just now' : min < 60 ? `${min} min ago` : new Date(last).toLocaleString('en-GB'));
 }
 
 async function load() {
@@ -178,7 +178,7 @@ async function load() {
     const j = await (await fetch('/api/usage')).json();
     data = j.rows; last = j.last; start = j.start;
     render(); showLast();
-  } catch (e) { $('#last').textContent = 'får ikke kontakt med serveren'; }
+  } catch (e) { $('#last').textContent = 'cannot reach the server'; }
 }
 
 $('#periods').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v == null) return; state.days = +v; $('#ndays').value = ''; render(); };
