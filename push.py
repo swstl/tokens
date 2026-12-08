@@ -36,7 +36,8 @@ def parse(line):
 
 def send(rows):
     req = urllib.request.Request(URL, json.dumps(rows).encode(), {
-        'Authorization': 'Bearer ' + os.environ['TOKENS_KEY'], 'Content-Type': 'application/json'})
+        'Authorization': 'Bearer ' + os.environ['TOKENS_KEY'], 'Content-Type': 'application/json',
+        'User-Agent': 'tokens-push'})  # Cloudflare answers 403 to the default Python-urllib agent
     urllib.request.urlopen(req, timeout=60).read()
 
 
