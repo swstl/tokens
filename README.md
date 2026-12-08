@@ -1,0 +1,37 @@
+# tokens
+
+A live counter of every Claude Code token I have used, with what it would have cost at API prices.
+Filter by period, model and token type, and compare against the subscription price for the same period.
+
+- `server.py`: stores usage in SQLite (`/data/tokens.db`) and serves the page. Needs `INGEST_KEY`.
+- `push.py`: reads new lines from `~/.claude/projects/**/*.jsonl` and sends them to `/api/ingest`.
+  Needs `TOKENS_KEY` (same value as `INGEST_KEY`), optional `TOKENS_URL`.
+- `test.py`: self-check, `python3 test.py`.
+
+Prices live in `PRICES` in `server.py`. Rows are never deleted, so the total keeps counting
+after Claude Code cleans up old transcripts.
+
+## Run the pusher every 30 seconds (systemd user timer)
+
+`~/.config/systemd/user/tokens-push.service`
+
+```ini
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/tokens-push.env
+ExecStart=/usr/bin/python3 %h/Documents/tokens/push.py
+```
+
+`~/.config/systemd/user/tokens-push.timer`
+
+```ini
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=30s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target
+```
+
+`~/.config/tokens-push.env` holds `TOKENS_KEY=...`. Then `systemctl --user enable --now tokens-push.timer`.

@@ -1,0 +1,8 @@
+FROM docker.io/library/python:3.13-alpine
+WORKDIR /app
+COPY server.py index.html ./
+RUN mkdir /data
+ENV DB=/data/tokens.db PORT=8000
+EXPOSE 8000
+STOPSIGNAL SIGINT
+CMD ["python", "-u", "server.py"]
