@@ -133,9 +133,9 @@ function table(el, head, groups) {
 }
 
 function render() {
-  const start = new Date();
-  start.setDate(start.getDate() - state.days + 1);
-  const from = state.days ? iso(start) : '';
+  const cut = new Date();
+  cut.setDate(cut.getDate() - state.days + 1);
+  const from = state.days ? iso(cut) : '';
   const inPeriod = data.filter(r => r.day >= from);
   const rows = inPeriod.filter(r => !state.off.has(label(r)));
   const s = sum(rows);
