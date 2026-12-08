@@ -45,50 +45,52 @@
   th:first-child, td:first-child { text-align: left; }
   td:last-child { color: var(--accent); }
   .off { opacity: .3; }
+  #langs button { padding: 2px 9px; font-size: 12px; margin-left: 6px; }
 </style>
 </head>
 <body>
 <main>
-  <header><b>TOKENS</b><span><span class="dot"></span><span id="last"></span></span></header>
+  <header><b>TOKENS</b><span><span class="dot"></span><span id="last"></span><span id="langs"></span></span></header>
 
   <section class="hero">
     <div class="big" id="total">0</div>
-    <div class="sub" id="totalsub">tokens</div>
-    <div class="money" id="money">$0,00</div>
-    <div class="sub">what it would cost at API prices</div>
+    <div class="sub" id="totalsub"></div>
+    <div class="money" id="money">$0.00</div>
+    <div class="sub" data-t="api_cost_note"></div>
   </section>
 
-  <div class="row"><span class="lbl">Period</span><span id="periods" class="row"></span><input id="ndays" type="number" min="1" placeholder="x days"></div>
-  <div class="row"><span class="lbl">Models</span><span id="models" class="row"></span></div>
-  <div class="row"><span class="lbl">Subscription</span><span id="plans" class="row"></span><input id="price" type="number" min="0" step="1"> $/month</div>
+  <div class="row"><span class="lbl" data-t="period"></span><span id="periods" class="row"></span><input id="ndays" type="number" min="1"></div>
+  <div class="row"><span class="lbl" data-t="models"></span><span id="models" class="row"></span></div>
+  <div class="row"><span class="lbl" data-t="subscription"></span><span id="plans" class="row"></span><input id="price" type="number" min="0" step="1"> <span data-t="per_month"></span></div>
 
   <div class="cards" id="types"></div>
 
   <div class="compare">
-    <div><small id="subLabel">Subscription</small><strong id="subCost">$0</strong></div>
-    <div><small>API value</small><strong id="apiCost">$0</strong></div>
-    <div><small>Ratio</small><strong id="ratio">–</strong></div>
+    <div><small id="subLabel"></small><strong id="subCost">$0</strong></div>
+    <div><small data-t="api_value"></small><strong id="apiCost">$0</strong></div>
+    <div><small data-t="ratio"></small><strong id="ratio">–</strong></div>
     <div id="verdict"></div>
   </div>
 
-  <h2>By model</h2>
+  <h2 data-t="by_model"></h2>
   <div class="scroll"><table id="byModel"></table></div>
-  <h2>By day</h2>
+  <h2 data-t="by_day"></h2>
   <div class="scroll"><table id="byDay"></table></div>
 </main>
 <script>
-const TYPES = ['Input', 'Output', 'Cache write', 'Cache read'];
-const PERIODS = [['Today', 1], ['7 days', 7], ['30 days', 30], ['90 days', 90], ['1 year', 365], ['All', 0]];
+// All visible text comes from lang/<code>.json; add a language by adding a file there.
+const TYPES = ['input', 'output', 'cache_write', 'cache_read'];
+const PERIODS = [1, 7, 30, 90, 365, 0];
 const PLANS = [['Pro', 20], ['Max 5x', 100], ['Max 20x', 200]];
 const state = { days: 0, types: [true, true, true, true], off: new Set(), plan: +(localStorage.plan ?? 20) };
-let data = [], last = null, start = null;
+let data = [], last = null, start = null, langs = {}, lang = localStorage.lang || 'en', T = {};
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-const nf = new Intl.NumberFormat('en-US');
-const cf = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
-const full = v => nf.format(Math.round(v));
-const usd = v => '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const t = (key, vars = {}) => (T[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => vars[k]);
+const full = v => Math.round(v).toLocaleString(T.locale);
+const short = v => v.toLocaleString(T.locale, { notation: 'compact', maximumFractionDigits: 1 });
+const usd = v => '$' + v.toLocaleString(T.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const iso = d => d.toLocaleDateString('sv-SE');
 const nice = m => m.replace(/^claude-/, '').replace(/-\d{8}$/, '').replace(/-(\d+)-(\d+)$/, ' $1.$2').replace(/-(\d+)$/, ' $1').replace(/^./, c => c.toUpperCase());
 const pick = a => a.reduce((x, v, i) => x + (state.types[i] ? v : 0), 0);
@@ -127,12 +129,13 @@ function buttons(el, items) {
 
 function table(el, head, groups) {
   const cls = i => state.types[i] ? '' : ' class="off"';
-  el.innerHTML = `<tr><th>${head}</th>${TYPES.map((t, i) => `<th${cls(i)}>${t}</th>`).join('')}<th>Selected</th><th>Cost</th></tr>` +
-    groups.map(([k, s]) => `<tr><td>${esc(k)}</td>${s.t.map((v, i) => `<td${cls(i)}>${cf.format(v)}</td>`).join('')}` +
-      `<td>${cf.format(pick(s.t))}</td><td>${s.unknown ? 'unknown price' : usd(pick(s.c))}</td></tr>`).join('');
+  el.innerHTML = `<tr><th>${esc(head)}</th>${TYPES.map((k, i) => `<th${cls(i)}>${esc(t(k))}</th>`).join('')}<th>${esc(t('selected'))}</th><th>${esc(t('cost'))}</th></tr>` +
+    groups.map(([k, s]) => `<tr><td>${esc(k)}</td>${s.t.map((v, i) => `<td${cls(i)}>${short(v)}</td>`).join('')}` +
+      `<td>${short(pick(s.t))}</td><td>${s.unknown ? esc(t('unknown_price')) : usd(pick(s.c))}</td></tr>`).join('');
 }
 
 function render() {
+  if (!T.locale) return;
   const cut = new Date();
   cut.setDate(cut.getDate() - state.days + 1);
   const from = state.days ? iso(cut) : '';
@@ -140,37 +143,46 @@ function render() {
   const rows = inPeriod.filter(r => !state.off.has(label(r)));
   const s = sum(rows);
 
-  buttons($('#periods'), PERIODS.map(([t, d]) => [t, state.days === d, d]));
+  buttons($('#periods'), PERIODS.map(d => [t('period_' + d), state.days === d, d]));
   const models = group(inPeriod.length ? inPeriod : data, label).sort((a, b) => b[1].t.reduce((x, y) => x + y) - a[1].t.reduce((x, y) => x + y));
   buttons($('#models'), models.map(([m]) => [m, !state.off.has(m), m]));
-  buttons($('#plans'), PLANS.map(([t, p]) => [`${t} $${p}`, state.plan === p, p]));
-  $('#types').innerHTML = TYPES.map((t, i) =>
-    `<button class="${state.types[i] ? 'on' : ''}" data-v="${i}"><small>${t}</small><strong>${full(s.t[i])}</strong><em>${usd(s.c[i])}</em></button>`).join('');
+  buttons($('#plans'), PLANS.map(([name, p]) => [`${name} $${p}`, state.plan === p, p]));
+  $('#types').innerHTML = TYPES.map((k, i) =>
+    `<button class="${state.types[i] ? 'on' : ''}" data-v="${i}"><small>${esc(t(k))}</small><strong>${full(s.t[i])}</strong><em>${usd(s.c[i])}</em></button>`).join('');
 
   const first = start || iso(new Date());
   const sinceStart = Math.max(1, Math.round((new Date(iso(new Date())) - new Date(first)) / 864e5) + 1);
   const days = state.days ? Math.min(state.days, sinceStart) : sinceStart;
   tween($('#total'), pick(s.t), full);
   tween($('#money'), pick(s.c), usd);
-  $('#totalsub').textContent = 'tokens ' + (state.days === 1 ? 'today' : state.days ? `in the last ${state.days} days` : 'since ' + new Date(first).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }));
+  $('#totalsub').textContent = state.days === 1 ? t('tokens_today') : state.days ? t('tokens_last_days', { n: state.days })
+    : t('tokens_since', { date: new Date(first).toLocaleDateString(T.locale, { day: 'numeric', month: 'long', year: 'numeric' }) });
 
   const sub = state.plan * 12 / 365 * days, api = pick(s.c);
-  $('#subLabel').textContent = `Subscription, ${days} ${days === 1 ? 'day' : 'days'} at $${state.plan}/month`;
+  $('#subLabel').textContent = t(days === 1 ? 'sub_label_one' : 'sub_label', { n: days, price: state.plan });
   $('#subCost').textContent = usd(sub);
   $('#apiCost').textContent = usd(api);
-  $('#ratio').textContent = sub ? (api / sub).toLocaleString('en-US', { maximumFractionDigits: 1 }) + '×' : '–';
-  $('#verdict').innerHTML = !sub ? '' : api >= sub
-    ? `You have used <b>${usd(api - sub)}</b> more than you paid.`
-    : `You have paid <b>${usd(sub - api)}</b> more than you used.`;
+  $('#ratio').textContent = sub ? (api / sub).toLocaleString(T.locale, { maximumFractionDigits: 1 }) + '×' : '–';
+  $('#verdict').innerHTML = !sub ? '' : esc(t(api >= sub ? 'used_more' : 'paid_more', { amount: '\0' })).replace('\0', `<b>${usd(Math.abs(api - sub))}</b>`);
 
-  table($('#byModel'), 'Model', group(rows, label).sort((a, b) => pick(b[1].c) - pick(a[1].c)));
-  table($('#byDay'), 'Date', group(rows, r => r.day).sort((a, b) => a[0] < b[0] ? 1 : -1));
+  table($('#byModel'), t('model'), group(rows, label).sort((a, b) => pick(b[1].c) - pick(a[1].c)));
+  table($('#byDay'), t('date'), group(rows, r => r.day).sort((a, b) => a[0] < b[0] ? 1 : -1));
 }
 
 function showLast() {
-  if (!last) return;
+  if (!last || !T.locale) return;
   const min = Math.round((Date.now() - new Date(last)) / 6e4);
-  $('#last').textContent = 'last used ' + (min < 1 ? 'just now' : min < 60 ? `${min} min ago` : new Date(last).toLocaleString('en-GB'));
+  $('#last').textContent = min < 1 ? t('last_used_now') : min < 60 ? t('last_used_min', { n: min }) : t('last_used_at', { time: new Date(last).toLocaleString(T.locale) });
+}
+
+async function setLang(code) {
+  if (!langs[code]) code = 'en';
+  T = await (await fetch(`/lang/${code}.json`)).json();
+  lang = localStorage.lang = document.documentElement.lang = code;
+  document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
+  $('#ndays').placeholder = t('x_days');
+  buttons($('#langs'), Object.keys(langs).map(c => [c.toUpperCase(), c === lang, c]));
+  render(); showLast();
 }
 
 async function load() {
@@ -178,9 +190,10 @@ async function load() {
     const j = await (await fetch('/api/usage')).json();
     data = j.rows; last = j.last; start = j.start;
     render(); showLast();
-  } catch (e) { $('#last').textContent = 'cannot reach the server'; }
+  } catch (e) { $('#last').textContent = t('no_server'); }
 }
 
+$('#langs').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v != null) setLang(v); };
 $('#periods').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v == null) return; state.days = +v; $('#ndays').value = ''; render(); };
 $('#ndays').oninput = e => { state.days = Math.max(0, Math.floor(+e.target.value)); render(); };
 $('#models').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v == null) return; state.off.has(v) ? state.off.delete(v) : state.off.add(v); render(); };
@@ -190,9 +203,13 @@ $('#plans').onclick = e => { const v = e.target.closest('button')?.dataset.v; if
 $('#price').oninput = e => setPlan(Math.max(0, +e.target.value));
 $('#price').value = state.plan;
 
-load();
-setInterval(load, 15000);
-setInterval(showLast, 30000);
+(async () => {
+  langs = await (await fetch('/lang')).json();
+  await setLang(lang);
+  load();
+  setInterval(load, 15000);
+  setInterval(showLast, 30000);
+})();
 </script>
 </body>
 </html>

@@ -10,7 +10,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 DB = os.environ.get('DB', '/data/tokens.db')
 KEY_SHA256 = os.environ['INGEST_KEY_SHA256'].strip().lower()  # sha256 hex of the key push.py sends
 PORT = int(os.environ.get('PORT', 8000))
-PAGE = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'index.html'), 'rb').read()
+HERE = os.path.dirname(os.path.abspath(__file__))
+PAGE = open(os.path.join(HERE, 'index.html'), 'rb').read()
+# One file per language, lang/<code>.json; json.loads fails startup on a broken file.
+LANGS = {f[:-5]: open(os.path.join(HERE, 'lang', f), 'rb').read() for f in sorted(os.listdir(os.path.join(HERE, 'lang')))
+         if f.endswith('.json')}
+LANG_NAMES = json.dumps({code: json.loads(body)['name'] for code, body in LANGS.items()}).encode()
 START = '2026-12-01'  # first day counted; older usage is dropped and never stored
 NUMS = ('input', 'output', 'cache_write_5m', 'cache_write_1h', 'cache_read')
 
@@ -84,6 +89,10 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split('?')[0]
         if path == '/':
             return self.reply(200, PAGE, 'text/html; charset=utf-8')
+        if path == '/lang':
+            return self.reply(200, LANG_NAMES)
+        if path.startswith('/lang/') and path[6:].removesuffix('.json') in LANGS:
+            return self.reply(200, LANGS[path[6:].removesuffix('.json')])
         if path == '/api/usage':
             return self.reply(200, json.dumps(summary()).encode())
         self.reply(404, b'{}')

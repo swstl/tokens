@@ -1,6 +1,7 @@
 FROM docker.io/library/python:3.13-alpine
 WORKDIR /app
 COPY server.py index.html ./
+COPY lang ./lang
 RUN mkdir /data
 ENV DB=/data/tokens.db PORT=8000
 EXPOSE 8000

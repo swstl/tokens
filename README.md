@@ -7,6 +7,8 @@ Filter by period, model and token type, and compare against the subscription pri
   the SHA-256 hex of the ingest key (`printf %s "$KEY" | sha256sum`), so the server never holds the key itself.
 - `push.py`: reads new lines from `~/.claude/projects/**/*.jsonl` and sends them to `/api/ingest`.
   Needs `TOKENS_URL` (the site) and `TOKENS_KEY` (the ingest key).
+- `lang/<code>.json`: all page text, one file per language, picked top right. To add a language,
+  copy `lang/en.json`, translate the values and set `name` and `locale`.
 - `test.py`: self-check, `python3 test.py`.
 
 Counting starts at `START` in `server.py` (2026-12-01); older usage is dropped. From there rows are

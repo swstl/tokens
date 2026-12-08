@@ -54,6 +54,11 @@ try:
     assert post([partial]) == 200 and post([row]) == 200 and post([partial]) == 200
     assert post([['old:1', row[1], '2026-11-30'] + row[3:]]) == 200  # before START: ignored
     assert len(rows := json.load(urllib.request.urlopen(url + '/api/usage'))['rows']) == 1 and rows[0]['tokens'] == [10, 5, 300, 1000] and rows[0]['requests'] == 1, rows
+    names = json.load(urllib.request.urlopen(url + '/lang'))
+    keys = set(json.load(urllib.request.urlopen(url + '/lang/en.json')))
+    for code in names:  # every language file must map the same text keys as English
+        assert set(json.load(urllib.request.urlopen(f'{url}/lang/{code}.json'))) == keys, code
+    assert 'no' in names
     print('ok')
 finally:
     proc.terminate()
