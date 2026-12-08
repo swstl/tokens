@@ -5,7 +5,7 @@ Filter by period, model and token type, and compare against the subscription pri
 
 - `server.py`: stores usage in SQLite (`/data/tokens.db`) and serves the page. Needs `INGEST_KEY`.
 - `push.py`: reads new lines from `~/.claude/projects/**/*.jsonl` and sends them to `/api/ingest`.
-  Needs `TOKENS_KEY` (same value as `INGEST_KEY`), optional `TOKENS_URL`.
+  Needs `TOKENS_URL` (the site) and `TOKENS_KEY` (same value as `INGEST_KEY`).
 - `test.py`: self-check, `python3 test.py`.
 
 Prices live in `PRICES` in `server.py`. Rows are never deleted, so the total keeps counting
@@ -19,7 +19,7 @@ after Claude Code cleans up old transcripts.
 [Service]
 Type=oneshot
 EnvironmentFile=%h/.config/tokens-push.env
-ExecStart=/usr/bin/python3 %h/Documents/tokens/push.py
+ExecStart=/usr/bin/python3 /path/to/tokens/push.py
 ```
 
 `~/.config/systemd/user/tokens-push.timer`
@@ -34,4 +34,4 @@ AccuracySec=5s
 WantedBy=timers.target
 ```
 
-`~/.config/tokens-push.env` holds `TOKENS_KEY=...`. Then `systemctl --user enable --now tokens-push.timer`.
+`~/.config/tokens-push.env` holds `TOKENS_URL=...` and `TOKENS_KEY=...`. Then `systemctl --user enable --now tokens-push.timer`.

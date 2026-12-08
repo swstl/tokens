@@ -2,7 +2,7 @@
 """Send new Claude Code token usage from ~/.claude/projects to the tokens site.
 
 Reads only the bytes added since the last run (offsets in ~/.local/state/tokens-push.json).
-Env: TOKENS_KEY (required), TOKENS_URL (default https://tokens.swstl.no), CLAUDE_CONFIG_DIR.
+Env: TOKENS_URL and TOKENS_KEY (required), CLAUDE_CONFIG_DIR (optional).
 """
 import glob
 import json
@@ -10,7 +10,7 @@ import os
 import urllib.request
 from datetime import datetime
 
-URL = os.environ.get('TOKENS_URL', 'https://tokens.swstl.no').rstrip('/') + '/api/ingest'
+URL = os.environ['TOKENS_URL'].rstrip('/') + '/api/ingest'
 ROOT = os.path.expanduser(os.environ.get('CLAUDE_CONFIG_DIR', '~/.claude')) + '/projects'
 STATE = os.path.expanduser('~/.local/state/tokens-push.json')
 
