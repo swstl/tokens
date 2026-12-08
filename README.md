@@ -11,6 +11,9 @@ Filter by period, model and token type, and compare against the subscription pri
   copy `lang/en.json`, translate the values and set `name` and `locale`.
 - `test.py`: self-check, `python3 test.py`.
 
+`/badge.svg` is an SVG card with the running total for a GitHub README:
+`![Claude Code usage](https://<your-site>/badge.svg)`
+
 Counting starts at `START` in `server.py` (2026-12-01); older usage is dropped. From there rows are
 never deleted, so the total keeps counting after Claude Code cleans up old transcripts.
 Prices live in `PRICES` in `server.py`.
